@@ -33,6 +33,7 @@ mexico_2008/
 ├── 08_spec/         # Especiación de COV según el mecanismo químico a usar
 ├── 09_pm25spec/     # Especiación de PM2.5 en especies inorgánicas y orgánicas
 ├── 10_storage/      # Lee salidas anteriores y genera archivo NetCDF para WRF-Chem
+├── 11_annual/       # NetCDF anuales por categoría CAMS (MEX_AREA, MEX_MOBILE, MEX_POINT, malla de 9 km)
 ├── 12_biogenic/     # Emisiones biogénicas (espacial y temporal)
 ├── 13_nonroad/      # Datos de emisiones fuera de camino (solo datos)
 ├── README.md
@@ -165,6 +166,7 @@ extensión de Intel/Cray. En ese caso se compila con `-DPGI` y el código usa la
 | 5 | `05_semisM` | Distribución espacial de móviles | 4 |
 | 6 | `08_spec`, `09_pm25spec` | Especiación VOC + PM₂.₅ *(paralelo)* | 2, 5 |
 | 7 | `10_storage` | Generación NetCDF para WRF-Chem | 6 |
+| 8 | `11_annual` | NetCDF anuales por categoría CAMS (malla de 9 km); no forma parte de `ejecuta.sh` | 1, 2, 5 |
 
 ### Log de tiempos (`ejecuta.log`)
 
@@ -182,6 +184,42 @@ make -C 08_spec   # compila un solo directorio
 ```
 
 > La compilación en paralelo la maneja `make -jN`; los `&` y `wait` son internos de `ejecuta.sh`.
+
+---
+
+## Clasificación CAMS (17 categorías)
+
+Los programas anuales de `11_annual` (`areaanual.F90` Aanual, `movil_anual.F90` Mannual y `f_anual.F90` Panual) agrupan las emisiones SCC en 17 categorías CAMS y generan los archivos NetCDF anuales `MEX_AREA`, `MEX_MOBILE` y `MEX_POINT` en la malla de 9 km. Comparten `master_mod.F90` y `check.F90`.
+
+| Posición | Código CAMS | Descripción | Código IPCC (2019 GL, Vol. 1, Cap. 4) |
+|---|---|---|---|
+| 1 | `AGL` | Agriculture_livestock | 3A |
+| 2 | `AGS` | Agricultural_soils (without fires) | 3C |
+| 3 | `AWB` | Agricultural waste burning | 3C1 |
+| 4 | `COM` | Commercial buildings | 1A4a |
+| 5 | `TOT` | Total_emissions | 1A1 |
+| 6 | `FEF` | Fugitive_emissions_from_fuels | 1B2a |
+| 7 | `IND` | Industrial_process (Energy consumption of manufacture industry+ process) | 1A2 |
+| 8 | `NAT` | Natural emissions | 9999 |
+| 9 | `REF` | Refineries | 1A2 |
+| 10 | `RES` | Residential_commercial_and_other_combustion | 1A4 |
+| 11 | `SHP` | Navigation | 1A3d |
+| 12 | `SLV` | Solvents | 2D3 |
+| 13 | `SWD` | Solid_waste_and_waste_water | 4 |
+| 14 | `TNR` | Non-road_transportation | 1A4 |
+| 15 | `TRO` | Road_transportation | 1A3b |
+| 16 | `WFR` | Wildfires | 4A1b |
+| 17 | `ENE` | Power_generation | 1A1 |
+
+Las descripciones son las de la constante `cname_CAMS` de `master_mod.F90`, que se escriben como atributo de las variables NetCDF.
+
+**Cambios respecto a la clasificación de 16 categorías:**
+
+- `Mannual` ahora calcula `TOT`.
+- `Panual` escribe todas las categorías con emisión.
+- `ENE` pasa a la posición 17 en móviles y puntuales.
+- `TOT` pasa de la posición 10 a la 5 en puntuales.
+- Los atributos NetCDF cambian: `WRF` se renombra a `WFR` y el código IPCC de `TOT` pasa a 1A1 (en puntuales, antes `tot`).
 
 ---
 
